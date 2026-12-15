@@ -1,0 +1,150 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo Application</title>
+    <link rel="stylesheet" href="/global.css">
+</head>
+<body>
+    <%- include('partials/navbar') %>
+
+    <div class="todo-container">
+
+        <!-- Insert Todo Form -->
+        <div class="create-todo">
+            <h2>Add New Todo</h2>
+
+            <form action="/todo" method="POST">
+                <input
+                    type="text"
+                    name="title"
+                    placeholder="Enter todo title"
+                    required
+                >
+
+                <textarea
+                    name="description"
+                    placeholder="Enter todo description"
+                    rows="3"
+                ></textarea>
+
+                <button type="submit">Add Todo</button>
+            </form>
+        </div>
+
+        <!-- Search Todos -->
+        <div class="search-todo">
+            <input
+                type="text"
+                id="search"
+                placeholder="Search todos..."
+            >
+        </div>
+
+        <!-- Todo List -->
+        <div class="todos-list">
+            <% todos.forEach(t => { %>
+                <div class="todo">
+                    <h3><%= t.title %></h3>
+                    <p><%= t.description %></p>
+                    <p><%= new Date(t.date).toLocaleDateString() %></p>
+
+                    <button onclick='update(<%- JSON.stringify(t) %>)'>
+                        Edit
+                    </button>
+
+                    <button onclick="remove('<%= t._id %>')">
+                        Remove
+                    </button>
+                </div>
+            <% }) %>
+        </div>
+
+        <p id="no-results" style="display: none;">
+            No matching todos found.
+        </p>
+
+    </div>
+
+    <div class="update-todo"></div>
+
+    <script>
+        const updateTodoContainer = document.querySelector(".update-todo");
+
+        // Search Todos
+        const searchInput = document.querySelector("#search");
+        const todos = document.querySelectorAll(".todo");
+        const noResults = document.querySelector("#no-results");
+
+        searchInput.addEventListener("input", () => {
+            const searchValue = searchInput.value.toLowerCase().trim();
+            let visibleTodos = 0;
+
+            todos.forEach(todo => {
+                const title = todo.querySelector("h3").textContent.toLowerCase();
+                const description = todo.querySelector("p").textContent.toLowerCase();
+
+                if (
+                    title.includes(searchValue) ||
+                    description.includes(searchValue)
+                ) {
+                    todo.style.display = "block";
+                    visibleTodos++;
+                } else {
+                    todo.style.display = "none";
+                }
+            });
+
+            noResults.style.display = visibleTodos === 0 ? "block" : "none";
+        });
+
+        // Update Todo
+        function update({_id, title, description, date}) {
+            const formHtml = `
+                <form action="/todo/${_id}" method="post">
+                    <input
+                        type="text"
+                        name="title"
+                        value="${title}"
+                        placeholder="title"
+                        required
+                    >
+
+                    <textarea
+                        name="description"
+                        placeholder="description"
+                        rows="5"
+                        cols="40"
+                    >${description}</textarea>
+
+                    <p>${new Date(date).toLocaleDateString()}</p>
+
+                    <input type="submit" value="Update">
+                </form>
+
+                <button onclick="closeUpdateBox()">Close</button>
+            `;
+
+            updateTodoContainer.innerHTML = formHtml;
+            updateTodoContainer.style.display = "flex";
+        }
+
+        function closeUpdateBox() {
+            updateTodoContainer.style.display = "none";
+        }
+
+        // Delete Todo
+        async function remove(id) {
+            const res = await fetch(`/todo/${id}`, {
+                method: "DELETE"
+            });
+
+            if (res.ok) {
+                window.location.reload();
+            }
+        }
+    </script>
+</body>
+</html>
